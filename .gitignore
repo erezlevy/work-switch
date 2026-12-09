@@ -1,0 +1,5 @@
+__pycache__/
+.DS_Store
+# default project folder when run from this repo
+/work-switch/
+*.blend1

@@ -1,0 +1,112 @@
+"""Step 2: the timeline (timeline.json), the music bed (music.wav) and, with a side quest, the phone screen.
+
+Usage: python make_timeline.py <project>
+
+Every event time comes from the voice-over lengths, so any lines work. The music's drop lands on the big moment:
+the phone grab when there's a side quest, otherwise the new company's sign lighting up.
+"""
+import json
+import math
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from common import FPS, SCRIPTS, load
+
+BAR = 4 * 60 / 138                 # the bed: 138 BPM; bars 0-8 groove, 8-10 build, 10 drop, 14 final chord
+DROP_T, LOOP_END, TRACK_END = 10 * BAR, 14 * BAR, 25.0
+
+
+def F(t):
+    return round(t * FPS) + 1
+
+
+def music(root, drop, end_at_least):
+    """Splice the bed so the drop lands at `drop` s and it runs at least `end_at_least` s. Groove bars 4-7 repeat
+    before the build when the drop is late; drop bars 10-13 repeat after it (both keep the chords in step)."""
+    track = root / "trance.wav"
+    if not track.exists():
+        subprocess.run([sys.executable, str(SCRIPTS / "trance.py"), str(track)], check=True, capture_output=True)
+    pre, need = [(8 * BAR, DROP_T)], drop - 2 * BAR
+    while need > 1e-6:
+        take = min(need, 4 * BAR)
+        pre.insert(0, (8 * BAR - take, 8 * BAR))
+        need -= take
+    if drop < 2 * BAR:
+        pre = [(DROP_T - drop, DROP_T)]
+    loops = max(1, math.ceil((end_at_least - drop - (TRACK_END - LOOP_END)) / (LOOP_END - DROP_T)))
+    parts = pre + [(DROP_T, LOOP_END)] * loops + [(LOOP_END, TRACK_END)]
+    ins = []
+    for a, b in parts:
+        ins += ["-ss", f"{a:.4f}", "-t", f"{b - a:.4f}", "-i", str(track)]
+    flt = "".join(f"[{i}:a]" for i in range(len(parts))) + f"concat=n={len(parts)}:v=0:a=1,loudnorm=I=-16:TP=-1.5"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *ins, "-filter_complex", flt, "-ar", "48000",
+                    str(root / "music.wav")], check=True)
+    return drop + loops * (LOOP_END - DROP_T) + (TRACK_END - LOOP_END)
+
+
+def screen(root, src, f_end, out):
+    """What the side quest's phone shows: the clip looped (or a still) for the whole video, 780x1688."""
+    fit = "scale=780:1688:force_original_aspect_ratio=decrease,pad=780:1688:(ow-iw)/2:(oh-ih)/2:color=0x0B0820," \
+          f"fps={FPS},setsar=1,format=yuv420p"
+    still = Path(src).suffix.lower() in (".png", ".jpg", ".jpeg", ".webp", ".svg")
+    if Path(src).suffix.lower() == ".svg":
+        return None   # an SVG logo can't feed ffmpeg; build_scene shows a glowing logo card instead
+    inp = ["-loop", "1", "-i", src] if still else ["-stream_loop", "-1", "-i", src]
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *inp, "-vf", fit, "-frames:v", str(f_end), "-an",
+                    "-c:v", "libx264", "-crf", "18", str(out)], check=True)
+    return str(out)
+
+
+def main():
+    p = load(sys.argv[1])
+    root = Path(p["root"])
+    vo = {line["beat"]: line for line in json.loads((root / "vo.json").read_text())["lines"]}
+    D = {b: vo[b]["dur"] for b in vo}
+    L, ev = {"intro": 0.8}, {}
+    ev["enter"], ev["pick"] = (0.0, 2.4), (2.6, 4.0)
+    walk0 = max(6.2, L["intro"] + D["intro"] + 0.4)
+    L["walk"] = walk0 + 1.2
+    side = bool(p.get("side_quest"))
+    if side:
+        walk1_end = max(walk0 + 5.4, L["walk"] + D["walk"] + 1.6)
+        L["side"] = walk1_end - 1.0
+        grab = L["side"] + min(1.3, 0.4 * D["side"])
+        ev["walk1"], ev["grab"] = (walk0, walk1_end), (grab - 0.25, grab + 0.15)
+        w2 = grab + 0.4
+        arrive = max(w2 + 6.7, L["side"] + D["side"] + 2.5)
+        ev["walk2"] = (w2, arrive)
+    else:
+        arrive = max(walk0 + 9.0, L["walk"] + D["walk"] + 2.0)
+        ev["walk1"] = (walk0, arrive)
+    ev["sign_on"] = (arrive - 1.0, arrive)
+    drop = grab if side else arrive - 0.5
+    L["arrive"] = arrive + 0.6
+    ev["place"] = (arrive + 1.4, arrive + 2.8)
+    ev["cheer"] = (ev["place"][1] + 0.2, None)
+    L["outro"] = max(L["arrive"] + D["arrive"] + 0.7, ev["place"][1] + 0.5)
+    card = L["outro"] + D["outro"] + 0.3
+    total = music(root, drop, card + 5.0)
+    f_end = F(total) - 1
+    ev["cheer"] = (ev["cheer"][0], card)
+    ev["card"] = (card, (f_end - 1) / FPS)
+    f_drop = F(drop)
+    taps = list(range(F(grab) + 6, F(ev["place"][0]), 5)) if side and p["companion"] == "clawd" else []
+    scr = None
+    if side:
+        src = p["side_quest"].get("screen") or p["side_quest"].get("logo")
+        if src:
+            scr = screen(root, src, f_end, root / "screen.mp4")
+    tl = dict(fps=FPS, f_end=f_end, f_drop=f_drop, side=side, taps=taps, screen=scr,
+              lines={b: F(t) for b, t in L.items() if b in vo},
+              ev={k: [F(a), F(b)] for k, (a, b) in ev.items()})
+    (root / "timeline.json").write_text(json.dumps(tl, indent=1))
+    order = [b for b in p["beats"]]
+    for a, b in zip(order, order[1:]):
+        assert L[a] + D[a] < L[b], f"the {a} line runs into the {b} line"
+    print(f"{f_end} frames ({total:.1f}s), drop at {drop:.2f}s, card from {card:.1f}s")
+
+
+if __name__ == "__main__":
+    main()
