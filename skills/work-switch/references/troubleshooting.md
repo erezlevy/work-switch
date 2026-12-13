@@ -16,3 +16,8 @@
 - **Changing only the end of the video**: Blender can render a frame range
   (`<blender> -b <project>/scene.blend -o //render/part_ -s <first> -e <last> -a`), and ffmpeg can splice it onto
   the earlier render; re-run `finish.py` after.
+- **The user's track drops in the wrong place**: `make_timeline.py` prints which second of the track lands on the
+  big moment. Set `"drop"` in `project.json` `music` to the second they want, re-run `make_timeline.py`.
+- **The user's track ends before the video**: it fades out at its end and the rest is voice only. Pick a longer
+  track, or an earlier `drop` in it (more of the track is left after the moment).
+- **A sign's colours fight the background**: try another `set`, or give the sign a `neon` colour.

@@ -23,7 +23,7 @@ Done when preflight prints `READY`.
 ## 2. Interview
 
 Follow [references/interview.md](references/interview.md): who, from where to where, Clawd or the box, an optional
-side quest, format, voice, then draft the five lines and get them approved word for word.
+side quest, format, background, music, voice, then draft the five lines and get them approved word for word.
 Done when the user has approved the lines and the end card, and `project.json` holds them.
 
 ## 3. The person
@@ -52,10 +52,11 @@ Done when every line is heard as written.
 
 ## 6. Timeline and preview
 
-`python make_timeline.py <project>`, then `python render.py <project> --preview` (seconds) and look at
+`python make_timeline.py <project>` (with the user's own track, tell them which second of it lands on the big
+moment), then `python render.py <project> --preview` (a few minutes) and look at
 `preview/sheet.png` at full size. Check like a picky art director: the person looks like the photo, the logos read
 and are the right ones, nothing important is cut off or hidden behind the person, the companion is visible. Fix
-`avatar.json` or `project.json` (logo, `neon` colour) and preview again; show the user the sheet before the next step.
+`avatar.json` or `project.json` (logo, `neon` colour, `set`) and preview again; show the user the sheet before the next step.
 Done when the user approves the preview.
 
 ## 7. Draft, then final

@@ -4,8 +4,9 @@ Usage:
     python preflight.py                 # report (exit 1 if something required is missing)
     python preflight.py --get-models    # download the Kokoro voice (~340 MB) and, with --whisper, a Whisper model
 
-It never installs system software by itself: it prints the command for this OS, and the agent asks the user
-before running it.
+It never installs system software by itself: it prints the usual command for this OS, and the agent asks the user
+before running it. A machine that manages its software another way (Nix, MacPorts, a dotfiles repo) installs it
+that way instead.
 """
 import argparse
 import importlib.util
@@ -75,7 +76,12 @@ def main():
     row(bool(w), "whisper (optional)", "voice-over check enabled" if w else "skipped: the transcript check won't run",
         None)
     if not w:
-        print(f"        optional: {INSTALL['whisper'].get(OS)}, then {sys.executable} {__file__} --get-models --whisper")
+        get = f"{sys.executable} {__file__} --get-models --whisper"
+        has_cli = shutil.which("whisper-cli") or shutil.which("whisper-cpp")
+        print(f"        optional: {get}" if has_cli else f"        optional: {INSTALL['whisper'].get(OS)}, then {get}")
+    if not ok:
+        print("Fixes show the usual installer for this OS; if this machine manages software another way "
+              "(Nix, MacPorts, a dotfiles repo), install it that way.")
     print("READY" if ok else "NOT READY")
     sys.exit(0 if ok else 1)
 

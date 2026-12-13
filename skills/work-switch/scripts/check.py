@@ -12,7 +12,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from common import FORMATS, load, whisper
+from common import DRAFT, FORMATS, load, whisper
 
 
 def transcribe(path):
@@ -39,7 +39,7 @@ def main():
                                        "stream=codec_name,width,height,r_frame_rate:format=duration", "-of", "json",
                                        str(out)], capture_output=True, text=True).stdout)
     v = next(s for s in probe["streams"] if s.get("width"))
-    want = FORMATS[p["format"]] if m == "final" else tuple(x // 2 for x in FORMATS[p["format"]])
+    want = (FORMATS if m == "final" else DRAFT)[p["format"]]
     print(f"video: {v['codec_name']} {v['width']}x{v['height']} @ {v['r_frame_rate']}, "
           f"{float(probe['format']['duration']):.1f}s {'OK' if (v['width'], v['height']) == want else 'UNEXPECTED SIZE'}")
     print("audio:", ", ".join(s["codec_name"] for s in probe["streams"] if not s.get("width")) or "MISSING")

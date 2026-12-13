@@ -35,11 +35,12 @@ The skill checks these first and tells you how to install whatever is missing (i
 
 1. Preflight checks the tools.
 2. A short interview: your name, old and new company, years, new role, Clawd or the box, an optional side-quest
-   stop (a side project of yours), format, voice. Claude drafts the five lines; you approve them.
+   stop (a side project of yours), format, background colours, music (built in, your own track, or none), voice.
+   Claude drafts the five lines; you approve them.
 3. You share a photo; Claude describes you as a voxel character (hair, beard, glasses, outfit, accessories).
 4. Logos come from Wikipedia or the company's site, built as 3D neon signs.
-5. Voice-over, timeline and music (an original synthesized trance bed, its drop on the big moment).
-6. A preview sheet in seconds, a half-size draft in minutes, then the final render (about an hour for 35 s).
+5. Voice-over, timeline and music (an original synthesized trance bed or your track, its drop on the big moment).
+6. A preview sheet in a few minutes, a half-size draft in minutes, then the final render (about an hour for 35 s).
 7. Captions and the end card are burned in, loudness set for social feeds, and the result checked.
 
 ## Notes

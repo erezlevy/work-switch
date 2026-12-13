@@ -11,8 +11,9 @@ from mathutils import Matrix, Quaternion, Vector
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import studio  # noqa: E402
+from common import DRAFT, FORMATS, palette  # noqa: E402
 from avatar import ARM_REST, build_box, build_person  # noqa: E402
-from studio import (CYAN, MAGENTA, U, area, arm_q, empty, glow, key, link, material, nlerp, smooth, tube,  # noqa: E402
+from studio import (U, area, arm_q, empty, glow, key, link, material, nlerp, smooth, tube,  # noqa: E402
                     rounded_rect)
 
 args = sys.argv[sys.argv.index("--") + 1:]
@@ -24,7 +25,7 @@ TL = json.loads((ROOT / "timeline.json").read_text())
 VO = json.loads((ROOT / "vo.json").read_text())["lines"]
 FPS, F_END, F_DROP, TAPS, EV, LINES = TL["fps"], TL["f_end"], TL["f_drop"], TL["taps"], TL["ev"], TL["lines"]
 SIDE, CLAWD = TL["side"], P.get("companion", "clawd") == "clawd"
-W, H = {"4:5": (1080, 1350), "9:16": (1080, 1920)}[P.get("format", "4:5")]
+W, H = FORMATS[P.get("format", "4:5")]
 LF = (1350 / 1080) / (H / W)          # keeps the horizontal framing of 4:5 in taller formats
 TILT = Vector((0, 0, -0.5 if H / W > 1.5 else 0.0))   # 9:16: aim lower so people sit above the captions
 FONT = str(HERE.parent / "assets/fonts/Fredoka-Bold.ttf")
@@ -36,6 +37,9 @@ def ramp(f, a, b): return smooth((f - a) / max(1, b - a))
 def Rz(a): return Matrix.Rotation(a, 4, "Z")
 def Tr(v): return Matrix.Translation(Vector(v))
 def Sc(s): return Matrix.Diagonal((s, s, s, 1.0))
+def tint(hexcol):   # a neon colour as a light colour, brightest channel at 1
+    c = [int(hexcol.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    return tuple(x / max(max(c), 1e-6) for x in c)
 def logo(sec): return {"file": sec.get("logo"), "text": sec.get("company") or sec.get("name")}
 def path_of(sec, k):
     return str((ROOT / sec[k]).resolve()) if sec.get(k) else None
@@ -56,44 +60,49 @@ def talking(f):
 
 
 studio.clear()
-studio.setup_render(W, H, FPS, F_END, samples=16 if MODE != "final" else 64)
+SET = palette(P)
+studio.setup_render(W, H, FPS, F_END, samples=16 if MODE != "final" else 64, sky=SET["sky"])
 sc = bpy.context.scene
-sc.render.resolution_percentage = 100 if MODE == "final" else 50
+if MODE != "final":
+    sc.render.resolution_x, sc.render.resolution_y = DRAFT[P.get("format", "4:5")]
 vl = bpy.context.view_layer
 
 # ---------------------------------------------------------------- the hallway: stations along X
-WALL_Y, COVE, PED_Y, PED_TOP, SIGN_Z = 1.7, 0.6, 0.78, 0.9, 2.55
+WALL_Y, COVE, PED_Y, PED_TOP = 1.7, 0.6, 0.78, 0.9
+SIGN_TOP, SIGN_H = 3.12, 0.62   # signs hang from one line, top-aligned; bold square marks stay clear of heads
+SIGN_C = SIGN_TOP - SIGN_H / 2
 X_FROM, X_SIDE, X_TO = 0.0, 7.5, (15.0 if SIDE else 11.0)
-studio.backdrop(WALL_Y, COVE, -8.0, X_TO + 9)
-NEON_CYAN, NEON_MAG = glow("NeonCyan", CYAN, 7), glow("NeonMagenta", MAGENTA, 9)
+studio.backdrop(WALL_Y, COVE, -8.0, X_TO + 9, SET["wall"])
+NEON_A, NEON_B = glow("NeonA", SET["a"], 7), glow("NeonB", SET["b"], 9)
 for i, z in enumerate((1.25, 3.55)):
-    tube(f"NeonStrip.{i}", [(-8, WALL_Y - 0.05, z), (X_TO + 9, WALL_Y - 0.05, z)], NEON_CYAN, 0.022)
+    tube(f"NeonStrip.{i}", [(-8, WALL_Y - 0.05, z), (X_TO + 9, WALL_Y - 0.05, z)], NEON_A, 0.022)
 for g, x0 in enumerate(x + 2.2 for x in ((X_FROM, X_SIDE, X_TO) if SIDE else (X_FROM, X_TO))):
     for i in range(4):
         x = x0 + 0.45 * i
-        tube(f"NeonBar.{g}.{i}", [(x, WALL_Y - 0.05, 1.5), (x, WALL_Y - 0.05, 3.3)], (NEON_MAG, NEON_CYAN)[i % 2], 0.022)
+        tube(f"NeonBar.{g}.{i}", [(x, WALL_Y - 0.05, 1.5), (x, WALL_Y - 0.05, 3.3)], (NEON_B, NEON_A)[i % 2], 0.022)
 
 P_FROM = dict(P["from"], logo=path_of(P["from"], "logo"))
 P_TO = dict(P["to"], logo=path_of(P["to"], "logo"))
-studio.logo_sign("SignFrom", logo(P_FROM), 1.9, 0.85, (X_FROM, WALL_Y - 0.06, SIGN_Z), P_FROM.get("neon"), FONT)
-_, to_em = studio.logo_sign("SignTo", logo(P_TO), 2.0, 0.9, (X_TO, WALL_Y - 0.06, SIGN_Z), P_TO.get("neon"), FONT)
+studio.logo_sign("SignFrom", logo(P_FROM), 1.9, SIGN_H, (X_FROM, WALL_Y - 0.06, SIGN_C), P_FROM.get("neon"), FONT)
+_, to_em = studio.logo_sign("SignTo", logo(P_TO), 2.0, SIGN_H, (X_TO, WALL_Y - 0.06, SIGN_C), P_TO.get("neon"), FONT)
 if SIDE:
     SQ = dict(P["side_quest"], logo=path_of(P["side_quest"], "logo"))
-    sq_sign, _ = studio.logo_sign("SignSide", logo(SQ), 1.9, 0.85, (X_SIDE, WALL_Y - 0.04, SIGN_Z), SQ.get("neon"), FONT)
+    sq_sign, _ = studio.logo_sign("SignSide", logo(SQ), 1.9, SIGN_H, (X_SIDE, WALL_Y - 0.04, SIGN_C), SQ.get("neon"), FONT)
     vl.update()
-    tube("SideFrame", rounded_rect(X_SIDE, SIGN_Z, sq_sign.dimensions.x + 0.5, sq_sign.dimensions.z + 0.42, 0.3,
-                                   WALL_Y - 0.05), NEON_MAG, 0.026, closed=True)
+    sq_w, sq_h = studio.face_size(sq_sign)
+    tube("SideFrame", rounded_rect(X_SIDE, SIGN_TOP - sq_h / 2, sq_w + 0.5, sq_h + 0.42, 0.3,
+                                   WALL_Y - 0.05), NEON_B, 0.026, closed=True)
 
-PLINTH = material("Pedestal", "#221A48", rough=0.3, metal=0.4, coat=0.5)
-NEON_BAND = glow("NeonCyanBand", CYAN, 5)
+PLINTH = material("Pedestal", SET["plinth"], rough=0.3, metal=0.4, coat=0.5)
+NEON_BAND = glow("NeonBand", SET["a"], 5)
 for nm, x in (("PedFrom", X_FROM), ("PedSide", X_SIDE), ("PedTo", X_TO)):
     if nm != "PedSide" or SIDE:
         studio.pedestal(nm, (x, PED_Y), 0.32, 0.26, PED_TOP, PLINTH, NEON_BAND)
 
 key_l = area("Key", (-2.5, -3.6, 3.6), (0, 0, 1.3), 700, 3.0, (1.0, 0.95, 0.88))
 area("Fill", (X_TO / 2, -5.0, 2.2), (X_TO / 2, 0, 1.2), 900, 14.0, (0.75, 0.8, 1.0))
-rim_c = area("Rim.Cyan", (2.0, 1.2, 2.6), (0, 0, 1.3), 500, 1.2, (0.35, 0.85, 1.0))
-rim_m = area("Rim.Magenta", (-2.0, 1.2, 2.2), (0, 0, 1.2), 350, 1.2, (1.0, 0.3, 0.8))
+rim_c = area("Rim.A", (2.0, 1.2, 2.6), (0, 0, 1.3), 500, 1.2, tint(SET["a"]))
+rim_m = area("Rim.B", (-2.0, 1.2, 2.2), (0, 0, 1.2), 350, 1.2, tint(SET["b"]))
 LIGHTS = [(key_l, Vector((-2.5, -3.6, 3.6)), Vector((0, 0, 1.3))), (rim_c, Vector((2.0, 1.2, 2.6)), Vector((0, 0, 1.3))),
           (rim_m, Vector((-2.0, 1.2, 2.2)), Vector((0, 0, 1.2)))]
 
@@ -124,7 +133,8 @@ else:
     HOLD = Tr((0.04, -0.02, 0.31)) @ Rz(pi / 2) @ Matrix.Rotation(radians(-25), 4, "X") @ Sc(0.33 * PK)
 if SIDE:
     # the phone plays the side quest's clip; with only an SVG logo it shows the name in neon instead
-    phone, scr_em = studio.build_phone(TL["screen"], F_END, label=SQ.get("name"), font=FONT)
+    phone, scr_em = studio.build_phone(TL["screen"], F_END, label=SQ.get("name"), font=FONT,
+                                         label_color=SET["b"])
     PHONE_PED = Tr((X_SIDE + 0.1, PED_Y - 0.08, PED_TOP + 0.42 * 0.33 * PK)) @ \
         studio.frame((0, 0.6, 0.8), (0, -0.8, 0.6)).to_4x4() @ Sc(0.33 * PK)
 

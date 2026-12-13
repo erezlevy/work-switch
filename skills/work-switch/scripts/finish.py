@@ -110,12 +110,22 @@ def main():
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(raw), "-vf",
                     f"subtitles={root / 'captions.ass'}:fontsdir={FONT.parent}", "-c:v", "libx264", "-crf", "17",
                     "-preset", "slow", "-pix_fmt", "yuv420p", "-c:a", "copy", str(tmp)], check=True)
-    i, peak = loudness(tmp)
-    gain = min(-14.0 - i, -1.0 - peak)
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(tmp), "-c:v", "copy", "-af", f"volume={gain:.2f}dB",
-                    "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out)], check=True)
+    i, _ = loudness(tmp)
+    # Gain to -14 LUFS, then a limiter keeps the peaks under -1 dBFS (a punchy track would otherwise cap the gain).
+    # It runs oversampled to catch peaks between samples, with headroom for the AAC encoder's overshoot.
+    # The encoder's overshoot varies by mix, so measure the result and tighten the limit until the peak fits.
+    limit = -2.5
+    for _ in range(4):
+        af = (f"volume={-14.0 - i:.2f}dB,aresample=192000,"
+              f"alimiter=limit={10 ** (limit / 20):.3f}:attack=5:release=60:level=disabled,aresample=48000")
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(tmp), "-c:v", "copy", "-af", af,
+                        "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out)], check=True)
+        i2, peak = loudness(out)
+        if peak <= -1.0:
+            break
+        limit -= peak + 1.0 + 0.3
     tmp.unlink()
-    print(f"wrote {out} ({i:.1f} LUFS -> {i + gain:.1f}, peak {peak + gain:.1f} dBFS)")
+    print(f"wrote {out} ({i:.1f} LUFS -> {i2:.1f}, peak {peak:.1f} dBFS)")
 
 
 if __name__ == "__main__":

@@ -17,7 +17,20 @@ guess.
    With Clawd, Clawd grabs the phone and plays it; with the box, the phone drops into the box. The music's drop
    lands on that grab.
 6. **Format**: `4:5` (LinkedIn feed, recommended) or `9:16` (Reels, Stories, Shorts).
-7. **Voice**: offer two or three, by mood.
+7. **Background**: the neon hallway's colours (`set`).
+   - `neon` (recommended): cyan and magenta on deep indigo.
+   - `sunset`: orange and pink on plum.
+   - `ocean`: aqua and blue on navy.
+   - `mint`: green and cyan on dark teal.
+   - `brand`: the new company's colour on the strips, the old one's on the accents.
+   - Their own pair: `{"a": "#hex", "b": "#hex"}`.
+   Logos glow in their own colours, so steer away from a set that matches a logo too closely.
+8. **Music**:
+   - `trance` (recommended): the built-in original bed, its drop timed to the big moment. Safe to post.
+   - Their own track: a file they have the rights to post (platforms mute or block copyrighted music). Its biggest
+     lift in energy lands on the moment, or they name the second (`drop`) they want there.
+   - `none`: voice only.
+9. **Voice**: offer two or three, by mood.
 
 | Mood | Kokoro voice | Speed |
 | --- | --- | --- |
@@ -63,6 +76,8 @@ The box narrator speaks about the person, calmly:
   "companion": "box",
   "side_quest": null,
   "format": "9:16",
+  "set": "ocean",
+  "music": "trance",
   "voice": {"voice": "af_heart", "speed": 1.05},
   "say": {},
   "lines": {"intro": "...", "walk": "...", "arrive": "...", "outro": "..."},
@@ -75,4 +90,7 @@ The box narrator speaks about the person, calmly:
   unless `neon` is set, which is usually what you want for a one-colour mark.
 - `side_quest`: `{"name": "PixelPals", "logo": "logos/pixelpals.png", "screen": "clips/game.mp4", "color": "#2BD9FF"}`.
   Paths are relative to the project folder.
+- `set`: a preset name, `"brand"` or `{"a": "#hex", "b": "#hex"}`; leave it out for `neon`.
+- `music`: `"trance"` (default), `"none"`, or `{"file": "music/song.mp3", "drop": 61.2}` with the file copied into the
+  project; leave `drop` out to use the detected lift, which `make_timeline.py` prints.
 - `say`: respellings for the voice only; captions show `lines` as written.

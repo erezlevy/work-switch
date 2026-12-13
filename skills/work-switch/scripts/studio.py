@@ -141,7 +141,7 @@ def area(name, loc, target, power, size, color):
 
 
 # ---------------------------------------------------------------- render, world, bloom
-def setup_render(w, h, fps, f_end, samples=64):
+def setup_render(w, h, fps, f_end, samples=64, sky="#120C3A"):
     s, r = sc(), sc().render
     for e in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
         try:
@@ -164,7 +164,7 @@ def setup_render(w, h, fps, f_end, samples=64):
     world = bpy.data.worlds.new("Studio")
     s.world = world
     bg = next(n for n in nodes_of(world).nodes if n.type == "BACKGROUND")
-    bg.inputs["Color"].default_value = lin("#120C3A")
+    bg.inputs["Color"].default_value = lin(sky)
     bg.inputs["Strength"].default_value = 0.3
     # Bloom in the compositor makes the emissive tubes and signs glow like neon
     comp = bpy.data.node_groups.new("NeonGlow", "CompositorNodeTree")
@@ -211,7 +211,7 @@ def output(path, audio=()):
 
 
 # ---------------------------------------------------------------- neon set
-def backdrop(wall_y, cove, x0=-16.0, x1=16.0):
+def backdrop(wall_y, cove, x0=-16.0, x1=16.0, wall=("#1A1450", "#24125E", "#06041A")):
     """A dark glossy cyclorama: floor, a curved cove and a wall at wall_y, glossy enough to mirror the neon."""
     prof = [(-12.0, 0.0), (wall_y - cove, 0.0)]
     for i in range(1, 13):
@@ -234,9 +234,9 @@ def backdrop(wall_y, cove, x0=-16.0, x1=16.0):
                                                    "ShaderNodeMapRange", "ShaderNodeValToRGB"))
     mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 0.0, 4.0
     cr = ramp.color_ramp
-    cr.elements[0].position, cr.elements[0].color = 0.0, lin("#1A1450")
-    cr.elements[1].position, cr.elements[1].color = 1.0, lin("#06041A")
-    cr.elements.new(0.35).color = lin("#24125E")
+    cr.elements[0].position, cr.elements[0].color = 0.0, lin(wall[0])
+    cr.elements[1].position, cr.elements[1].color = 1.0, lin(wall[2])
+    cr.elements.new(0.35).color = lin(wall[1])
     nt.links.new(tc.outputs["Object"], sep.inputs[0])
     nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
     nt.links.new(mr.outputs["Result"], ramp.inputs["Fac"])
@@ -286,8 +286,16 @@ def neon_of(rgb, override=None, ink_too=False):
 
 
 def _fit(o, width, height):
-    s = min(width / max(o.dimensions.x, 1e-6), height / max(o.dimensions.z, 1e-6))
-    o.scale = (o.scale.x * s, o.scale.y * s, o.scale.z * s)
+    # Signs are flat in local XY (stood up on the wall by rotation): scale the face, keep the extrusion depth.
+    s = min(width / max(o.dimensions.x, 1e-6), height / max(o.dimensions.y, 1e-6))
+    o.scale = (o.scale.x * s, o.scale.y * s, o.scale.z)
+
+
+def face_size(o):
+    """A wall sign's width and height in world units, whichever way it was built."""
+    bpy.context.view_layer.update()
+    xs, _, zs = zip(*(o.matrix_world @ Vector(c) for c in o.bound_box))
+    return max(xs) - min(xs), max(zs) - min(zs)
 
 
 def svg_sign(name, path, width, height, center, override=None, depth=0.03):
@@ -397,12 +405,16 @@ def text_sign(name, text, width, height, center, color, font):
 
 
 def logo_sign(name, logo, width, height, center, neon=None, font=None):
-    """Any of the three, by what the project has: an .svg, an image, or just the company name."""
+    """Any of the three, by what the project has: an .svg, an image, or just the company name. Top-aligned in
+    its box, so a thin wordmark sits high and stays clear of the person's head in the close-ups."""
     if logo.get("file", "").lower().endswith(".svg"):
-        return svg_sign(name, logo["file"], width, height, center, neon)
-    if logo.get("file"):
-        return image_sign(name, logo["file"], width, height, center)
-    return text_sign(name, logo["text"], width, height, center, neon or "#FFF1DD", font)
+        o, ems = svg_sign(name, logo["file"], width, height, center, neon)
+    elif logo.get("file"):
+        o, ems = image_sign(name, logo["file"], width, height, center)
+    else:
+        o, ems = text_sign(name, logo["text"], width, height, center, neon or "#FFF1DD", font)
+    o.location.z += (height - face_size(o)[1]) / 2
+    return o, ems
 
 
 # ---------------------------------------------------------------- Clawd: the Claude Code terminal mascot, as voxels
@@ -443,7 +455,7 @@ def build_clawd():
 PH = Vector((0.40, 0.86, 0.045))    # phone size; screen 0.37 x 0.80 (a 780x1688 portrait clip fills it)
 
 
-def build_phone(screen, f_end, scale=1.0, label=None, font=None):
+def build_phone(screen, f_end, scale=1.0, label=None, font=None, label_color=MAGENTA):
     """A phone lying in its own XY plane, screen up (+Z), top toward +Y. The screen's Image Texture node is
     named PHONE_SCREEN; screen is a movie or a still image. Returns (control empty, screen emission node)."""
     ctl = empty("PhoneCtl", size=0.15)
@@ -479,7 +491,7 @@ def build_phone(screen, f_end, scale=1.0, label=None, font=None):
     scr.parent = ctl
     scr.location = (0, 0, PH.z / 2 + 0.002)
     if not screen and label:   # no clip: the name glows on the screen
-        t, _ = text_sign("PhoneLabel", label, 0.3, 0.3, (0, 0, 0), MAGENTA, font)
+        t, _ = text_sign("PhoneLabel", label, 0.3, 0.3, (0, 0, 0), label_color, font)
         t.parent, t.rotation_euler, t.location = ctl, (0, 0, 0), (0, 0, PH.z / 2 + 0.006)
     return ctl, em
 
