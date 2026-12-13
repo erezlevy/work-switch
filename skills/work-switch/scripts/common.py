@@ -13,7 +13,6 @@ MODELS = CACHE / "models"
 KOKORO = (MODELS / "kokoro-v1.0.onnx", MODELS / "voices-v1.0.bin")
 KOKORO_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
 WHISPER_MODEL = MODELS / "ggml-base.en.bin"
-WHISPER_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin"
 FPS = 30
 FORMATS = {"4:5": (1080, 1350), "9:16": (1080, 1920)}
 DRAFT = {"4:5": (544, 680), "9:16": (540, 960)}   # about half size, same aspect, even sides (H.264 needs them)
@@ -77,6 +76,6 @@ def blender():
 
 
 def whisper():
-    """whisper.cpp's CLI and model, if both are present (optional: used to check the voice-over)."""
+    """whisper.cpp's CLI and model, only if the user already has both (never required or suggested)."""
     exe = shutil.which("whisper-cli") or shutil.which("whisper-cpp")
     return (exe, WHISPER_MODEL) if exe and WHISPER_MODEL.exists() else None

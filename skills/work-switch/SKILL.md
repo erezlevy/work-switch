@@ -15,9 +15,22 @@ folder per video (default `./work-switch/<first-name>-<new-company>/`) holding `
 
 ## 1. Preflight
 
-Run `python preflight.py`. For every `MISSING` row, show the user the printed fix and ask before running it; the
-Kokoro voice comes from `python preflight.py --get-models` (~340 MB). Whisper is optional and only powers the
-transcript checks; offer it.
+Run `python preflight.py`. It reports what each requirement is for, its size, what is missing, and how this machine
+manages software (package managers, a Nix or dotfiles config, the project's environment, the Python in use).
+Nothing gets installed without the user's yes:
+
+1. **Learn the user's way of working** before proposing anything: their instructions (CLAUDE.md, AGENTS.md), and
+   what preflight found. A machine managed declaratively (Nix, a dotfiles repo, a Brewfile) gets the tool added to
+   that config, then the user applies it themselves; read that repo's own guide before editing it. Python packages go
+   into the environment the user works in (their virtualenv, uv project or requirements file), never the system
+   Python. The printed commands are fallbacks for a machine with no such setup.
+2. **Show the plan** as a short table: each missing piece, what it is for, its size, and the exact command or file
+   change that installs it. Ask for approval; the user can approve all of it, some of it, or install things their
+   own way.
+3. **Install only what was approved.** When the user applies a change themselves (a rebuild, a sudo command), give
+   them the command and wait.
+
+The voice model downloads with `python preflight.py --get-models` (~340 MB, into `~/.cache/work-switch`).
 Done when preflight prints `READY`.
 
 ## 2. Interview
@@ -45,10 +58,10 @@ Done when every sign has a logo file or a deliberate text fallback, and a brand 
 
 ## 5. Voice-over
 
-`python make_vo.py <project>`, then `python check.py <project> --vo`. Wherever the transcript misspells a name, add a
-respelling to `project.json` `"say"` (e.g. `"Siobhan": "Shiv-awn"`, `"Nguyen": "Win"`) and run both again. Without
-Whisper, ask the user to listen to `vo/*.wav`.
-Done when every line is heard as written.
+`python make_vo.py <project>`, then `python check.py <project> --vo`, which joins the lines into `vo/all.m4a`. Send
+the user that file to listen to: names are where text-to-speech slips. For each name they say is wrong, add a
+respelling to `project.json` `"say"` (e.g. `"Siobhan": "Shiv-awn"`, `"Nguyen": "Win"`) and run both again.
+Done when the user says every line sounds right.
 
 ## 6. Timeline and preview
 
@@ -56,13 +69,15 @@ Done when every line is heard as written.
 moment), then `python render.py <project> --preview` (a few minutes) and look at
 `preview/sheet.png` at full size. Check like a picky art director: the person looks like the photo, the logos read
 and are the right ones, nothing important is cut off or hidden behind the person, the companion is visible. Fix
-`avatar.json` or `project.json` (logo, `neon` colour, `set`) and preview again; show the user the sheet before the next step.
-Done when the user approves the preview.
+`avatar.json` or `project.json` (logo, `neon` colour, `set`) and preview again until it passes your own look.
+Then send the user `preview/preview.gif`: the key moments in order, a second each, the storyboard of their video.
+Ask them to approve it or say what to change; nothing renders before that yes, since renders take minutes to hours.
+Done when the user approves the preview GIF.
 
 ## 7. Draft, then final
 
 `python render.py <project> --draft`, `python finish.py <project> --draft`, `python check.py <project> --draft`:
-half size, a few minutes. Watch the contact sheet and the transcript; send the user `render/draft.mp4` for a look.
+half size, a few minutes. Look at the contact sheet; send the user `render/draft.mp4` to watch and listen to.
 Then `python render.py <project> --final` (full quality; about 5-8 s a frame, so an hour or more for a 35 s video:
 run it in the background and tell the user) and `python finish.py <project>`.
 Done when `check.py <project>` reports the right size, audio, about -14 LUFS, and you have looked at every frame of

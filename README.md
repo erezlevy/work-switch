@@ -46,13 +46,14 @@ previews by eye.
 
 ## What it needs
 
-The skill checks these first and tells you how to install whatever is missing (it asks before installing):
-
 - Blender 4.2 or newer
-- ffmpeg with libass (the Homebrew, apt and gyan.dev builds have it)
+- ffmpeg with libass (the Homebrew, apt, Nix and gyan.dev builds have it)
 - Python 3.10+ with `kokoro-onnx soundfile numpy scipy`
 - The Kokoro voice model (~340 MB, downloaded to `~/.cache/work-switch`)
-- Optional: [whisper.cpp](https://github.com/ggml-org/whisper.cpp) to check the voice-over is pronounced right
+
+The skill checks these first. For anything missing it explains what it is for and how big it is, works out how you
+install software (Homebrew, Nix or a dotfiles repo, apt, winget, your project's virtualenv), proposes a plan in that
+style, and installs only what you approve.
 
 ## How it goes
 
@@ -63,7 +64,8 @@ The skill checks these first and tells you how to install whatever is missing (i
 3. You share a photo; Claude describes you as a voxel character (hair, beard, glasses, outfit, accessories).
 4. Logos come from Wikipedia or the company's site, built as 3D neon signs.
 5. Voice-over, timeline and music (an original synthesized trance bed or your track, its drop on the big moment).
-6. A preview sheet in a few minutes, a half-size draft in minutes, then the final render (about an hour for 35 s).
+6. A preview GIF of the key moments for you to approve, then a half-size draft in minutes, then the final render
+   (about an hour for 35 s).
 7. Captions and the end card are burned in, loudness set for social feeds, and the result checked.
 
 ## Notes

@@ -1,10 +1,11 @@
 """Checks before hand-off, or of the voice-over alone.
 
 Usage:
-    python check.py <project> --vo                 # Whisper transcript of each line (catches mispronounced names)
-    python check.py <project> [--draft]            # the finished video: format, loudness, contact sheet, transcript
+    python check.py <project> --vo                 # all the lines in one file, vo/all.m4a, for the user to listen to
+    python check.py <project> [--draft]            # the finished video: format, loudness, contact sheet
 
-Look at every image it writes; it doesn't judge the picture for you.
+Look at every image it writes; it doesn't judge the picture for you. The user is the ear: they listen to vo/all.m4a
+and the video. (If whisper.cpp happens to be installed, a transcript is printed too.)
 """
 import json
 import subprocess
@@ -17,8 +18,6 @@ from common import DRAFT, FORMATS, load, whisper
 
 def transcribe(path):
     w = whisper()
-    if not w:
-        return "(whisper not installed: listen to it instead)"
     with tempfile.TemporaryDirectory() as tmp:
         wav = f"{tmp}/a.wav"
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(path), "-ar", "16000", "-ac", "1", wav], check=True)
@@ -30,8 +29,17 @@ def main():
     p = load(sys.argv[1])
     root = Path(p["root"])
     if "--vo" in sys.argv:
-        for line in json.loads((root / "vo.json").read_text())["lines"]:
-            print(f"{line['beat']}: wrote  {line['text']}\n{' ' * len(line['beat'])}  heard  {transcribe(root / line['wav'])}")
+        lines = json.loads((root / "vo.json").read_text())["lines"]
+        for line in lines:
+            print(f"{line['beat']} ({line['dur']:.1f}s): {line['text']}")
+            if whisper():
+                print(f"{' ' * len(line['beat'])}  heard: {transcribe(root / line['wav'])}")
+        ins = [x for line in lines for x in ("-i", str(root / line["wav"]))]
+        gaps = "".join(f"[{i}:a]apad=pad_dur=0.7[a{i}];" for i in range(len(lines)))
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *ins, "-filter_complex",
+                        gaps + "".join(f"[a{i}]" for i in range(len(lines))) + f"concat=n={len(lines)}:v=0:a=1",
+                        "-c:a", "aac", "-b:a", "128k", str(root / "vo/all.m4a")], check=True)
+        print("listen:", root / "vo/all.m4a")
         return
     m = "draft" if "--draft" in sys.argv else "final"
     out = root / f"render/{m}.mp4"
@@ -50,7 +58,8 @@ def main():
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(out), "-vf", "fps=1/2,scale=240:-1,tile=9x3",
                     "-frames:v", "1", "-update", "1", str(sheet)], check=True)
     print("contact sheet (one frame every 2 s):", sheet)
-    print("heard:", transcribe(out))
+    if whisper():
+        print("heard:", transcribe(out))
 
 
 if __name__ == "__main__":

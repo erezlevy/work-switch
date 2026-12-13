@@ -1,7 +1,7 @@
 """Step 3: build the scene in Blender (headless) and render it.
 
 Usage:
-    python render.py <project> --preview   # ~10 stills at key moments -> preview/sheet.png (a few minutes)
+    python render.py <project> --preview   # ~10 stills at key moments -> preview/sheet.png and preview.gif
     python render.py <project> --draft     # the whole video at half size, 16 samples -> render/draft_raw.mp4
     python render.py <project> --final     # full size, 64 samples -> render/final_raw.mp4 (about 5-8 s a frame)
 
@@ -48,11 +48,16 @@ def main():
     if rc != 0 or any("Traceback" in t or "Error:" in t for t in tail):
         sys.exit("Blender failed:\n" + "\n".join(tail))
     if a.preview:
-        sheet = root / "preview" / "sheet.png"
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-pattern_type", "glob", "-i",
-                        str(root / "preview" / "f*.png"), "-vf", "scale=360:-1,tile=6x2", "-frames:v", "1",
-                        "-update", "1", str(sheet)], check=True)
+        stills = ["-pattern_type", "glob", "-i", str(root / "preview" / "f*.png")]
+        sheet, gif = root / "preview" / "sheet.png", root / "preview" / "preview.gif"
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *stills, "-vf", "scale=360:-1,tile=6x2",
+                        "-frames:v", "1", "-update", "1", str(sheet)], check=True)
+        # The key moments in order, a second each: the storyboard the user approves before any rendering
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-framerate", "1", *stills, "-vf",
+                        "scale=480:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full[p];"
+                        "[b][p]paletteuse=dither=sierra2_4a", "-loop", "0", str(gif)], check=True)
         print("preview:", sheet)
+        print("preview gif:", gif)
     else:
         print("rendered:", root / "render" / f"{m}_raw.mp4")
 
