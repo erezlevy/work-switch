@@ -1,0 +1,11 @@
+{
+  "name": "work-switch",
+  "displayName": "work-switch",
+  "version": "0.1.0",
+  "description": "Turn a photo and a few answers into a short 3D video announcing your job change: a voxel you carries Clawd (or a moving box) from your old company's neon sign to the new one's.",
+  "author": { "name": "Erez Levy", "url": "https://github.com/erezlevy" },
+  "homepage": "https://github.com/erezlevy/work-switch",
+  "repository": "https://github.com/erezlevy/work-switch",
+  "license": "MIT",
+  "keywords": ["video", "linkedin", "blender", "career", "announcement", "tts"]
+}

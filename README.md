@@ -10,13 +10,36 @@ anywhere by the skill.
 
 ## Install
 
-```bash
-git clone https://github.com/erezlevy/work-switch.git
-cp -r work-switch/skills/work-switch ~/.claude/skills/        # for all your projects
-# or: cp -r work-switch/skills/work-switch .claude/skills/    # for one project
+**Claude Code plugin (recommended).** In a Claude Code session:
+
+```
+/plugin install work-switch --marketplace erezlevy/work-switch
 ```
 
-Then in Claude Code: `/work-switch`, or just ask for a video announcing your new job.
+Or in two steps (any Claude Code version), in a session or with `claude plugin ...` from the terminal:
+
+```
+/plugin marketplace add erezlevy/work-switch
+/plugin install work-switch@work-switch
+```
+
+Update with `claude plugin update work-switch@work-switch`; remove with `/plugin uninstall work-switch@work-switch`.
+
+**Other agents, with the [skills CLI](https://github.com/vercel-labs/skills):**
+
+```bash
+npx skills add erezlevy/work-switch -a claude-code -g   # -g: all projects; leave it out for this project only
+```
+
+**By hand:** copy the skill folder into your skills directory.
+
+```bash
+git clone https://github.com/erezlevy/work-switch.git
+cp -r work-switch/skills/work-switch ~/.claude/skills/
+```
+
+Then start a new session and ask for a video announcing your new job, or run the skill directly:
+`/work-switch:work-switch` as a plugin, `/work-switch` when installed by hand or with the skills CLI.
 
 **Use Opus** (`/model opus`) for best results: the skill reads your photo to build your character and judges the
 previews by eye.
@@ -48,6 +71,12 @@ The skill checks these first and tells you how to install whatever is missing (i
 - Company logos are trademarks of their owners; the skill uses them for your own career announcement.
 - Clawd is Claude Code's mascot, rebuilt here from its terminal sprite.
 - Captions use [Fredoka](https://github.com/hafontia/Fredoka-One) (SIL Open Font License, included).
+
+## Releasing
+
+The repo is its own plugin marketplace (`.claude-plugin/marketplace.json`, with the plugin at the root). Before
+pushing a change users should get, bump `version` in `.claude-plugin/plugin.json` (`claude plugin update` only
+installs a new version) and run `claude plugin validate .`.
 
 ## License
 
