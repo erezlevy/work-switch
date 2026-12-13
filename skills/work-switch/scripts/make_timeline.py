@@ -4,35 +4,46 @@ Usage: python make_timeline.py <project>
 
 Every event time comes from the voice-over lengths, so any lines work. The music's drop lands on the big moment:
 the phone grab when there's a side quest, otherwise the new company's sign lighting up.
-project.json "music": "trance" (the built-in bed, default), "none", or {"file": "music/song.mp3", "drop": 61.2}
-for the user's own track, where "drop" (optional) is the second in the track to land on the moment; without it the
-biggest lift in energy is used, printed so it can be checked.
+project.json "music":
+- a generated bed: a style name ("trance", the default, "house", "synthwave", "lofi", "cinematic", "upbeat") or
+  {"style": "lofi", "bpm": 80, "key": "D", "seed": 2}; music_gen.py makes it (see its --help for the choices);
+- the user's own track: {"file": "music/song.mp3", "drop": 61.2}, where "drop" (optional) is the second in the
+  track to land on the moment; without it the biggest lift in energy is used, printed so it can be checked;
+- "none".
 """
 import json
 import math
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 import numpy as np
 
 from common import FPS, SCRIPTS, load
 
-BAR = 4 * 60 / 138                 # the bed: 138 BPM; bars 0-8 groove, 8-10 build, 10 drop, 14 final chord
-DROP_T, LOOP_END, TRACK_END = 10 * BAR, 14 * BAR, 25.0
-
 
 def F(t):
     return round(t * FPS) + 1
 
 
-def music(root, drop, end_at_least):
-    """Splice the bed so the drop lands at `drop` s and it runs at least `end_at_least` s. Groove bars 4-7 repeat
-    before the build when the drop is late; drop bars 10-13 repeat after it (both keep the chords in step)."""
-    track = root / "trance.wav"
-    if not track.exists():
-        subprocess.run([sys.executable, str(SCRIPTS / "trance.py"), str(track)], check=True, capture_output=True)
+def music(root, spec, drop, end_at_least):
+    """Generate the bed (music_gen.py: bars 0-8 groove, 8-10 build, 10 drop, 14 final chord) and splice it so the
+    drop lands at `drop` s and it runs at least `end_at_least` s. Groove bars 4-7 repeat before the build when the
+    drop is late; drop bars 10-13 repeat after it (both keep the chords in step)."""
+    spec = {"style": spec} if isinstance(spec, str) else dict(spec)
+    track, meta_f = root / "bed.wav", root / "bed.json"
+    meta = json.loads(meta_f.read_text()) if meta_f.exists() and track.exists() else {}
+    want = {k: spec.get(k) for k in ("style", "bpm", "key", "seed") if spec.get(k) is not None}
+    if not meta or any(meta.get(k) != (float(v) if k == "bpm" else v) for k, v in want.items()):
+        args = [f"--{k}={v}" for k, v in want.items()]
+        out = subprocess.run([sys.executable, str(SCRIPTS / "music_gen.py"), str(track), *args], check=True,
+                             capture_output=True, text=True).stdout
+        meta = json.loads(out.strip().splitlines()[-1])
+        meta_f.write_text(json.dumps(meta))
+    BAR = 240 / meta["bpm"]
+    DROP_T, LOOP_END = 10 * BAR, 14 * BAR
+    TRACK_END = LOOP_END + meta["tail"]
+    print(f"music: {meta['style']}, {meta['bpm']:g} BPM in {meta['key']}, variation {meta['seed']}")
     pre, need = [(8 * BAR, DROP_T)], drop - 2 * BAR
     while need > 1e-6:
         take = min(need, 4 * BAR)
@@ -45,7 +56,8 @@ def music(root, drop, end_at_least):
     ins = []
     for a, b in parts:
         ins += ["-ss", f"{a:.4f}", "-t", f"{b - a:.4f}", "-i", str(track)]
-    flt = "".join(f"[{i}:a]" for i in range(len(parts))) + f"concat=n={len(parts)}:v=0:a=1,loudnorm=I=-16:TP=-1.5"
+    flt = "".join(f"[{i}:a]" for i in range(len(parts))) + \
+        f"concat=n={len(parts)}:v=0:a=1,afade=in:d=0.03,loudnorm=I=-16:TP=-1.5"
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *ins, "-filter_complex", flt, "-ar", "48000",
                     str(root / "music.wav")], check=True)
     return drop + loops * (LOOP_END - DROP_T) + (TRACK_END - LOOP_END)
@@ -135,8 +147,12 @@ def main():
     L["outro"] = max(L["arrive"] + D["arrive"] + 0.7, ev["place"][1] + 0.5)
     card = L["outro"] + D["outro"] + 0.3
     m = p.get("music") or "trance"
-    total = (own_track(root, m, drop, card + 5.0) if isinstance(m, dict) else silence(root, card + 5.0)
-             if m == "none" else music(root, drop, card + 5.0))
+    if m == "none":
+        total = silence(root, card + 5.0)
+    elif isinstance(m, dict) and m.get("file"):
+        total = own_track(root, m, drop, card + 5.0)
+    else:
+        total = music(root, m, drop, card + 5.0)
     f_end = F(total) - 1
     ev["cheer"] = (ev["cheer"][0], card)
     ev["card"] = (card, (f_end - 1) / FPS)

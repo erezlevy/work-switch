@@ -65,8 +65,9 @@ Done when the user says every line sounds right.
 
 ## 6. Timeline and preview
 
-`python make_timeline.py <project>` (with the user's own track, tell them which second of it lands on the big
-moment), then `python render.py <project> --preview` (a few minutes) and look at
+`python make_timeline.py <project>`. Send the user `music.wav` to listen to: for a generated track, offer another
+style, tempo or `seed` (a new hook) if it isn't what they pictured; for their own track, tell them which second of it
+lands on the big moment. Then `python render.py <project> --preview` (a few minutes) and look at
 `preview/sheet.png` at full size. Check like a picky art director: the person looks like the photo, the logos read
 and are the right ones, nothing important is cut off or hidden behind the person, the companion is visible. Fix
 `avatar.json` or `project.json` (logo, `neon` colour, `set`) and preview again until it passes your own look.

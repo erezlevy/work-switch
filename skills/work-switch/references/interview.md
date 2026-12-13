@@ -25,8 +25,21 @@ guess.
    - `brand`: the new company's colour on the strips, the old one's on the accents.
    - Their own pair: `{"a": "#hex", "b": "#hex"}`.
    Logos glow in their own colours, so steer away from a set that matches a logo too closely.
-8. **Music**:
-   - `trance` (recommended): the built-in original bed, its drop timed to the big moment. Safe to post.
+8. **Music**: ask what they'd like to hear, in their own words ("chill", "epic", "something like a tech keynote").
+   - Generated (recommended): an original track made on the spot, its drop timed to the big moment. Safe to post.
+     Pick the style closest to their words, and tempo or key if they asked for them:
+
+     | Style | Sounds like | Default tempo, key |
+     | --- | --- | --- |
+     | `trance` | euphoric, driving, big drop | 138, A minor |
+     | `house` | groovy, piano stabs, club | 124, F minor |
+     | `synthwave` | 80s neon, retro, nostalgic | 100, E minor |
+     | `lofi` | chill, warm, relaxed, vinyl crackle | 82, C major |
+     | `cinematic` | epic, dramatic, trailer drums | 90, D minor |
+     | `upbeat` | bright, corporate, positive | 118, G major |
+
+     Faster or slower is `bpm` (keep it within about 20 of the default); a brighter or darker feel can come from
+     `key`; a different hook is a new `seed`.
    - Their own track: a file they have the rights to post (platforms mute or block copyrighted music). Its biggest
      lift in energy lands on the moment, or they name the second (`drop`) they want there.
    - `none`: voice only.
@@ -77,7 +90,7 @@ The box narrator speaks about the person, calmly:
   "side_quest": null,
   "format": "9:16",
   "set": "ocean",
-  "music": "trance",
+  "music": {"style": "lofi", "bpm": 80},
   "voice": {"voice": "af_heart", "speed": 1.05},
   "say": {},
   "lines": {"intro": "...", "walk": "...", "arrive": "...", "outro": "..."},
@@ -91,6 +104,7 @@ The box narrator speaks about the person, calmly:
 - `side_quest`: `{"name": "PixelPals", "logo": "logos/pixelpals.png", "screen": "clips/game.mp4", "color": "#2BD9FF"}`.
   Paths are relative to the project folder.
 - `set`: a preset name, `"brand"` or `{"a": "#hex", "b": "#hex"}`; leave it out for `neon`.
-- `music`: `"trance"` (default), `"none"`, or `{"file": "music/song.mp3", "drop": 61.2}` with the file copied into the
-  project; leave `drop` out to use the detected lift, which `make_timeline.py` prints.
+- `music`: a style name (`"trance"` is the default), `{"style": "...", "bpm": 120, "key": "D", "seed": 2}` (all but
+  `style` optional; keys are note names such as `"F#"`), `"none"`, or `{"file": "music/song.mp3", "drop": 61.2}`
+  with the file copied into the project; leave `drop` out to use the detected lift, which `make_timeline.py` prints.
 - `say`: respellings for the voice only; captions show `lines` as written.

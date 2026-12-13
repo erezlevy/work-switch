@@ -53,7 +53,7 @@ def load(project):
         for f in ("logo", "screen"):
             if sec.get(f):
                 sec[f] = str((root / sec[f]).resolve())
-    if isinstance(p.get("music"), dict):
+    if isinstance(p.get("music"), dict) and p["music"].get("file"):
         p["music"]["file"] = str((root / p["music"]["file"]).resolve())
     p["beats"] = [b for b in BEATS if b != "side" or p.get("side_quest")]
     p.setdefault("format", "4:5")

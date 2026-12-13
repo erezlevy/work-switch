@@ -59,11 +59,12 @@ style, and installs only what you approve.
 
 1. Preflight checks the tools.
 2. A short interview: your name, old and new company, years, new role, Clawd or the box, an optional side-quest
-   stop (a side project of yours), format, background colours, music (built in, your own track, or none), voice.
+   stop (a side project of yours), format, background colours, music (generated, your own track, or none), voice.
    Claude drafts the five lines; you approve them.
 3. You share a photo; Claude describes you as a voxel character (hair, beard, glasses, outfit, accessories).
 4. Logos come from Wikipedia or the company's site, built as 3D neon signs.
-5. Voice-over, timeline and music (an original synthesized trance bed or your track, its drop on the big moment).
+5. Voice-over, timeline and music: an original track generated in the style you ask for (trance, house, synthwave,
+   lo-fi, cinematic, upbeat), or your own track, its drop on the big moment.
 6. A preview GIF of the key moments for you to approve, then a half-size draft in minutes, then the final render
    (about an hour for 35 s).
 7. Captions and the end card are burned in, loudness set for social feeds, and the result checked.
